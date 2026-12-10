@@ -65,10 +65,10 @@ export const CONFIG = {
   // Ключи Firebase (Realtime Database). Пока пусто — сайт работает в ДЕМО-режиме
   // (только в одном браузере, для проверки). Как получить — см. README.md
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    databaseURL: '',
-    projectId: '',
-    appId: '',
+    apiKey: 'AIzaSyDK0TnSGsHOsgcws06ZNvrncRS9f3bu4k8',
+    authDomain: 'kaz-rev.firebaseapp.com',
+    databaseURL: 'https://kaz-rev-default-rtdb.europe-west1.firebasedatabase.app',
+    projectId: 'kaz-rev',
+    appId: '1:348746890324:web:c0cf18c49bb06c10e981c1',
   },
 };
