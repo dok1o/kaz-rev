@@ -1,0 +1,30 @@
+:root {
+  --bg: #08122a;
+  --bg2: #0d1b3d;
+  --card: rgba(255, 255, 255, 0.045);
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #eef3ff;
+  --muted: #8fa0c4;
+  --sky: #00afca;
+  --gold: #fec50c;
+  --great: #19c2a0;
+  --good: #00afca;
+  --mid: #fec50c;
+  --bad: #ff6b6b;
+  --head: 'Montserrat', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--body); }
+body {
+  background:
+    radial-gradient(1200px 600px at 110% -10%, rgba(0, 175, 202, 0.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(254, 197, 12, 0.10), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.demo-banner {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 50;
+  background: #3a2a00; color: var(--gold); border: 1px solid #6b5100;
+  font: 500 12px var(--body); padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+}

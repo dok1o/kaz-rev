@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08122a">
+<title>Сабаққа кері байланыс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  body { min-height: 100dvh; padding: 28px 18px 120px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  header { margin-bottom: 22px; }
+  .eyebrow { color: var(--sky); font: 600 12px var(--body); letter-spacing: .14em; text-transform: uppercase; }
+  h1 { font: 800 28px/1.15 var(--head); margin: 8px 0 6px; }
+  .topic { color: var(--gold); font-weight: 600; margin-bottom: 6px; }
+  .note { color: var(--muted); font-size: 14px; }
+
+  .q { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  .q h2 { font: 700 17px/1.35 var(--head); margin-bottom: 14px; }
+  .q h2 .n { color: var(--sky); margin-right: 6px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opts.three { grid-template-columns: 1fr 1fr 1fr; }
+  .opt {
+    appearance: none; border: 1.5px solid var(--line); background: rgba(255,255,255,.03);
+    color: var(--text); border-radius: 14px; padding: 14px 8px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    font: 600 14px/1.2 var(--body); text-align: center; transition: transform .12s, border-color .15s, background .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt .e { font-size: 28px; line-height: 1; }
+  .opt:active { transform: scale(.96); }
+  .opt[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+
+  textarea {
+    width: 100%; min-height: 96px; resize: vertical; border-radius: 12px; border: 1.5px solid var(--line);
+    background: rgba(0,0,0,.2); color: var(--text); font: 15px/1.4 var(--body); padding: 12px;
+  }
+  textarea:focus { outline: none; border-color: var(--sky); }
+  .count { text-align: right; color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 35%); }
+  .bar .inner { max-width: 560px; margin: 0 auto; }
+  .send {
+    width: 100%; border: 0; border-radius: 16px; padding: 17px; cursor: pointer;
+    background: var(--gold); color: #1d1600; font: 800 17px var(--head); letter-spacing: .02em;
+    transition: opacity .2s, transform .1s;
+  }
+  .send:disabled { opacity: .35; cursor: not-allowed; }
+  .send:not(:disabled):active { transform: scale(.98); }
+  .hint { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .hint.err { color: var(--bad); }
+
+  .done { display: none; text-align: center; padding-top: 12vh; }
+  .done .big { font-size: 72px; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  .done h1 { margin-top: 14px; }
+  .done p { color: var(--muted); margin: 8px auto 28px; max-width: 320px; }
+  .ghost { background: transparent; border: 1.5px solid var(--line); color: var(--text); border-radius: 14px; padding: 12px 18px; font: 600 15px var(--body); cursor: pointer; }
+  body.sent .form, body.sent .bar { display: none; }
+  body.sent .done { display: block; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="form">
+    <header>
+      <div class="eyebrow">Анонимді сауалнама</div>
+      <h1 id="title"></h1>
+      <div class="topic" id="topic"></div>
+      <p class="note">Әр сұраққа бір жауап таңдаңыз. Нәтижелер тақтада тікелей көрсетіледі.</p>
+    </header>
+    <form id="form" autocomplete="off"></form>
+  </div>
+
+  <div class="done">
+    <div class="big">🙏</div>
+    <h1>Рахмет!</h1>
+    <p>Пікіріңіз қабылданды. Нәтижелерді тақтадан көре аласыз.</p>
+    <button class="ghost" id="edit" type="button">Жауапты өзгерту</button>
+  </div>
+</div>
+
+<div class="bar"><div class="inner">
+  <button class="send" id="send" form="form" type="submit" disabled>Жіберу</button>
+  <div class="hint" id="hint"></div>
+</div></div>
+
+<script type="module">
+import { CONFIG } from './config.js';
+import { connect, sessionId, deviceId, isDemo } from './store.js';
+
+const sid = sessionId();
+const KEY = `kazrev:mine:${sid}`;
+const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+const answers = { ...(saved?.a || {}) };
+const MAXC = 300;
+
+document.getElementById('title').textContent = CONFIG.title;
+document.getElementById('topic').textContent = CONFIG.topic || '';
+if (isDemo) document.body.insertAdjacentHTML('beforeend', '<div class="demo-banner">ДЕМО: Firebase не настроен</div>');
+
+const form = document.getElementById('form');
+const send = document.getElementById('send');
+const hint = document.getElementById('hint');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+form.innerHTML = CONFIG.questions.map((q, i) => `
+  <section class="q" data-q="${q.id}">
+    <h2><span class="n">${i + 1}.</span>${esc(q.text)}</h2>
+    <div class="opts ${q.options.length === 3 ? 'three' : ''}">
+      ${q.options.map((o, j) => `
+        <button type="button" class="opt" data-i="${j}" aria-pressed="${answers[q.id] === j}" style="--c: var(--${o.tone || 'good'})">
+          <span class="e">${o.e}</span><span>${esc(o.t)}</span>
+        </button>`).join('')}
+    </div>
+  </section>`).join('') + `
+  <section class="q">
+    <h2><span class="n">✍️</span>Ұсыныс немесе пікір <span style="color:var(--muted);font-weight:500">(міндетті емес)</span></h2>
+    <textarea id="comment" maxlength="${MAXC}" placeholder="Не ұнады, нені жақсартуға болады?">${esc(saved?.c || '')}</textarea>
+    <div class="count"><span id="cc">0</span>/${MAXC}</div>
+  </section>`;
+
+const comment = document.getElementById('comment');
+const cc = document.getElementById('cc');
+const missing = () => CONFIG.questions.filter((q) => answers[q.id] === undefined).length;
+function refresh() {
+  const m = missing();
+  send.disabled = m > 0;
+  hint.className = 'hint';
+  hint.textContent = m > 0 ? `Тағы ${m} сұраққа жауап беріңіз` : '';
+  cc.textContent = comment.value.length;
+}
+form.addEventListener('click', (e) => {
+  const b = e.target.closest('.opt');
+  if (!b) return;
+  const qid = b.closest('.q').dataset.q;
+  answers[qid] = +b.dataset.i;
+  b.parentElement.querySelectorAll('.opt').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  navigator.vibrate?.(8);
+  refresh();
+});
+comment.addEventListener('input', refresh);
+refresh();
+
+const storeP = connect();
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (missing()) return;
+  send.disabled = true;
+  send.textContent = 'Жіберілуде…';
+  const data = { a: { ...answers } };
+  const c = comment.value.trim().slice(0, MAXC);
+  if (c) data.c = c;
+  try {
+    const store = await storeP;
+    await Promise.race([
+      store.submit(sid, deviceId(), data),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
+    ]);
+    localStorage.setItem(KEY, JSON.stringify(data));
+    document.body.classList.add('sent');
+    scrollTo(0, 0);
+  } catch (err) {
+    console.error(err);
+    hint.className = 'hint err';
+    hint.textContent = 'Қате шықты. Интернетті тексеріп, қайта жіберіңіз.';
+    send.disabled = false;
+  } finally {
+    send.textContent = 'Жіберу';
+  }
+});
+document.getElementById('edit').addEventListener('click', () => {
+  document.body.classList.remove('sent');
+  refresh();
+});
+if (saved) document.body.classList.add('sent');
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "sessions": {
+      "$s": {
+        "responses": {
+          ".read": true,
+          "$id": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['a', 't']) && $id.length <= 40",
+            "a": {
+              "$q": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10 && $q.length <= 30" }
+            },
+            "c": { ".validate": "newData.isString() && newData.val().length <= 300" },
+            "t": { ".validate": "newData.val() == now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}
