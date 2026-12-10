@@ -1,5 +1,5 @@
 // Слой хранения: Firebase Realtime Database, а если ключей нет — демо через localStorage.
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=2';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
