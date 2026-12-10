@@ -1,5 +1,5 @@
 // Слой хранения: Firebase Realtime Database, а если ключей нет — демо через localStorage.
-import { CONFIG } from './config.js?v=2';
+import { CONFIG } from './config.js?v=3';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
@@ -32,6 +32,8 @@ export async function connect() {
     api = {
       submit: (sid, id, data) => db.set(db.ref(d, `${path(sid)}/${id}`), { ...data, t: db.serverTimestamp() }),
       subscribe: (sid, cb) => db.onValue(db.ref(d, path(sid)), (s) => cb(s.val() || {})),
+      // удаляет ответы по id (правила разрешают удалять только поштучно — делаем одним update)
+      remove: (sid, ids) => ids.length && db.update(db.ref(d, path(sid)), Object.fromEntries(ids.map((id) => [id, null]))),
       onConnection: (cb) => db.onValue(db.ref(d, '.info/connected'), (s) => cb(!!s.val())),
     };
   } else {
@@ -43,6 +45,13 @@ export async function connect() {
       async submit(sid, id, data) {
         const all = read(sid);
         all[id] = { ...data, t: Date.now() };
+        localStorage.setItem(key(sid), JSON.stringify(all));
+        bc && bc.postMessage(sid);
+        local.forEach((f) => f(sid));
+      },
+      async remove(sid, ids) {
+        const all = read(sid);
+        ids.forEach((id) => delete all[id]);
         localStorage.setItem(key(sid), JSON.stringify(all));
         bc && bc.postMessage(sid);
         local.forEach((f) => f(sid));

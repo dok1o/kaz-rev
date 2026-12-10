@@ -97,8 +97,8 @@
 </aside>
 
 <script type="module">
-import { CONFIG } from './config.js?v=2';
-import { connect, sessionId, isDemo } from './store.js?v=2';
+import { CONFIG } from './config.js?v=3';
+import { connect, sessionId, isDemo } from './store.js?v=3';
 
 const sid = sessionId();
 const Q = CONFIG.questions;
@@ -147,7 +147,9 @@ let prevTotal = null;
 
 function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
+let currentIds = [];
 function render(data) {
+  currentIds = Object.keys(data);
   const list = Object.values(data).filter((r) => r && r.a);
   const total = list.length;
 
@@ -190,9 +192,16 @@ store.subscribe(sid, render);
 const live = document.getElementById('live');
 store.onConnection((ok) => live.classList.toggle('off', !ok));
 
-// --- Горячие клавиши: F — полный экран, C — пікірлер, Q — QR, T — тестовый ответ (только демо)
-addEventListener('keydown', (e) => {
+// --- Горячие клавиши: F — полный экран, C — пікірлер, Q — QR, R — обнулить, T — тестовый ответ (только демо)
+addEventListener('keydown', async (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if (k === 'r' || k === 'к') {
+    if (!currentIds.length) return;
+    if (!confirm(`Барлық жауаптарды өшіру? / Удалить все ответы (${currentIds.length})?`)) return;
+    try { await store.remove(sid, [...currentIds]); prevTotal = 0; }
+    catch (err) { console.error(err); alert('Не удалось удалить: ' + (err.code || err.message)); }
+  }
   if (k === 'f' || k === 'а') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (k === 'c' || k === 'с') document.body.classList.toggle('nocomments');
   if (k === 'q' || k === 'й') document.body.classList.toggle('noqr');
